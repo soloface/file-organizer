@@ -1,0 +1,71 @@
+# File Organizer — 默认归类规则
+# 格式见 spec.md §4.1。可被 --config 提供的用户规则覆盖。
+
+# 归类规则：文件夹名 → 扩展名列表
+rules:
+  images:
+    - .jpg
+    - .jpeg
+    - .png
+    - .gif
+    - .bmp
+    - .webp
+    - .svg
+    - .heic
+  documents:
+    - .pdf
+    - .doc
+    - .docx
+    - .xls
+    - .xlsx
+    - .ppt
+    - .pptx
+    - .csv
+    - .txt
+    - .md
+  audio:
+    - .mp3
+    - .wav
+    - .flac
+    - .aac
+    - .ogg
+    - .m4a
+  video:
+    - .mp4
+    - .mov
+    - .avi
+    - .mkv
+    - .wmv
+    - .flv
+  archives:
+    - .zip
+    - .tar
+    - .gz
+    - .rar
+    - .7z
+    - .bz2
+  code:
+    - .py
+    - .js
+    - .ts
+    - .html
+    - .css
+    - .json
+    - .yaml
+    - .yml
+    - .sh
+    - .bash
+    - .java
+    - .go
+    - .rs
+    - .c
+    - .cpp
+
+# 未匹配扩展名的文件归入此目录
+unmatched: misc
+
+# 冲突处理: rename (默认, 最安全) | skip | overwrite
+conflict_strategy: rename
+
+# 移动后是否清理空目录
+cleanup_empty_dirs: true
