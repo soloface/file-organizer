@@ -1,0 +1,36 @@
+# file-organizer — development & runtime harness.
+#
+# Two services:
+#   dev  — thin dev container: mounts the repo, editable-installs, runs the
+#          smoke test. Use for fast iteration without a local Python env.
+#   run  — builds the production image (deploy/Dockerfile) and runs the
+#          organizer over a mounted host directory.
+#
+# Usage:
+#   docker compose --file deploy/docker-compose.yml run --rm dev
+#   echo "hello" > deploy/data/note.txt   # then:
+#   docker compose --file deploy/docker-compose.yml run --rm run
+#
+# Build context is the repo root (so Dockerfile + backend/ are visible).
+
+services:
+  dev:
+    image: python:3.11-slim
+    working_dir: /app
+    volumes:
+      - ../:/app:cached
+    command: sh -c "pip install -e . && python deploy/scripts/smoke_test.py"
+
+  run:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: file-organizer:1.0.0
+    # Mount the directory you want to organize at /work (read-write so the
+    # organizer can move files; switch to ":ro" + --dry-run to preview only).
+    volumes:
+      - ./data:/work
+    working_dir: /work
+    # Dry-run preview over /work (no files moved). Drop --dry-run to apply.
+    # ENTRYPOINT is `file-organizer`, so this runs: file-organizer /work --dry-run --no-color
+    command: ["--dry-run", "--no-color", "/work"]

@@ -1,0 +1,14 @@
+# Source distribution manifest.
+include README.md
+include spec.md
+include pyproject.toml
+include setup.py
+
+# All Python sources + bundled config, across both roots.
+recursive-include backend *.py *.yaml
+recursive-include frontend *.py
+
+# Keep the dist clean.
+global-exclude __pycache__
+global-exclude *.py[cod]
+global-exclude .DS_Store

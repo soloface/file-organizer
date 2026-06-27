@@ -1,0 +1,98 @@
+name: CI
+
+# Live workflow. GitHub Actions only reads files under .github/workflows/.
+# The canonical source is deploy/ci/ci.yml; keep them in sync with `make ci-sync`.
+
+on:
+  push:
+    branches: [main, master, "feature/**", "feat/**"]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package
+        run: |
+          python -m pip install --upgrade pip
+          pip install .
+
+      - name: Smoke test (stdlib, zero deps)
+        run: python deploy/scripts/smoke_test.py
+
+      - name: CLI integration (installed console script)
+        run: |
+          file-organizer --version
+          D="$(mktemp -d)"; : > "$D/a.jpg"; : > "$D/weird.xyz"
+          # dry-run over a populated dir must succeed (exit 0)
+          file-organizer "$D" --dry-run --no-color --quiet
+          # a missing source directory must exit 1
+          set +e
+          file-organizer /no/such/dir/zzz --no-color --quiet; code=$?
+          set -e
+          test "$code" -eq 1
+
+      - name: Unit tests (if QA's suite is present)
+        run: |
+          if find . -path ./.git -prune -o -name 'test_*.py' -print | grep -q .; then
+            python -m unittest discover -s . -p 'test_*.py' -v
+          else
+            echo "No test_*.py found yet (QA deliverable); unit-test step skipped."
+          fi
+
+  build:
+    name: Build sdist + wheel
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build distributions
+        run: |
+          python -m pip install --upgrade build
+          python -m build
+
+      - name: Verify the wheel installs and imports
+        run: |
+          python -m pip install --upgrade pip
+          pip install dist/*.whl
+          python -c "import core, os; assert os.path.exists(core.default_config_path()); print('wheel import OK')"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-distributions
+          path: dist/
+          if-no-files-found: error
+
+  docker:
+    name: Build Docker image
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -f deploy/Dockerfile -t file-organizer:ci .
+      - name: Verify the image
+        run: |
+          docker run --rm file-organizer:ci --version
+          docker run --rm file-organizer:ci \
+            python -c "import core, os; assert os.path.exists(core.default_config_path()); print('container import OK')"

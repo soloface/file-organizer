@@ -1,0 +1,67 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "file-organizer"
+version = "1.0.0"          # keep in sync with VERSION in frontend/organize.py
+description = "Zero-dependency CLI that organizes files into subfolders by extension."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "CodingTeam" }]
+keywords = ["cli", "filesystem", "organize", "files", "tidy"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Utilities",
+]
+# Spec §1.3 / §2.1: standard library only — zero runtime dependencies.
+dependencies = []
+
+[project.scripts]
+# Wired to the real CLI entry: organize.main() in frontend/organize.py.
+# `organize` and `cli` are installed as top-level modules (see layout below),
+# so this works after `pip install .`.
+file-organizer = "organize:main"
+
+[project.urls]
+Repository = "https://github.com/CodingTeam/file-organizer"
+Issues = "https://github.com/CodingTeam/file-organizer/issues"
+
+# ---------------------------------------------------------------------------
+# Import layout — the code spans two roots:
+#
+#   backend/   -> core/   (pipeline)        + config/  (bundled default rules)
+#   frontend/  -> cli/    (presentation)    + organize.py (CLI entry)
+#
+# All four import as TOP-LEVEL names — `from core import …`, `from cli import …`,
+# `import organize` — exactly as the code is written. A single `find`/`where`
+# can't cover two roots, so we list packages explicitly and map each one's
+# source directory. `frontend/` is the default root (""), so the loose
+# `organize` module (frontend/organize.py) and the `cli` package resolve there.
+# ---------------------------------------------------------------------------
+[tool.setuptools]
+py-modules = ["organize"]
+packages = ["core", "config", "cli"]
+
+[tool.setuptools.package-dir]
+"" = "frontend"
+"core" = "backend/core"
+"config" = "backend/config"
+
+# Ship the bundled default rules (backend/config/default.yaml) inside the
+# `config` package so core.default_config_path() resolves after `pip install`.
+[tool.setuptools.package-data]
+config = ["*.yaml"]
